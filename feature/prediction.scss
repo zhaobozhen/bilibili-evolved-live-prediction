@@ -1,0 +1,88 @@
+.be-live-prediction-dot {
+  color: var(--theme-color, #c42d65);
+}
+.be-live-prediction {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  margin: auto;
+  width: min(440px, 94vw);
+  max-height: 84vh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--be-color-card-border, #aaa);
+  border-radius: 12px;
+  background: var(--be-color-card-bg, white);
+  color: var(--be-color-text-title, #212121);
+  font: 14px/1.6 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.4);
+  }
+  header,
+  nav,
+  .be-prediction-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header {
+    justify-content: space-between;
+  }
+  h2,
+  h3,
+  p {
+    margin: 0 0 8px;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  h3 {
+    font-size: 16px;
+  }
+  nav {
+    margin: 12px 0;
+  }
+  article {
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid var(--be-color-card-border, #bbb);
+  }
+  button {
+    color: inherit;
+    font: inherit;
+    padding: 4px 10px;
+    border: 1px solid #8888;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    &:not(:disabled):hover {
+      background: #8882;
+    }
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 1px;
+    }
+    &:disabled {
+      cursor: default;
+    }
+    &[aria-pressed='true'],
+    &.primary {
+      border-color: var(--theme-color, #c42d65);
+      font-weight: bold;
+    }
+  }
+  .be-prediction-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin-top: 6px;
+    small {
+      display: block;
+    }
+    span {
+      margin-left: 6px;
+    }
+  }
+}
