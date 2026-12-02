@@ -12,6 +12,8 @@
   --lp-accent: #ff99bd;
   --lp-tint: #422a36;
   --lp-on-accent: #341021;
+  --lp-pink: #fc87b3;
+  --lp-blue: #73adff;
 }
 dialog.be-live-prediction {
   color-scheme: light;
@@ -24,6 +26,8 @@ dialog.be-live-prediction {
   --lp-accent: #a52456;
   --lp-tint: #fff0f5;
   --lp-on-accent: #fff;
+  --lp-pink: #d84d84;
+  --lp-blue: #367bcf;
   html[lab-style='dark'] &,
   html.bili_dark:not([lab-style]) &,
   body.dark &,
@@ -143,6 +147,36 @@ dialog.be-live-prediction {
       color: var(--lp-accent);
       padding: 1px 5px;
       border-radius: 4px;
+    }
+  }
+  .be-prediction-legend {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 10px 0 4px;
+    font-size: 13px;
+    color: var(--lp-secondary);
+    font-variant-numeric: tabular-nums;
+    span + span {
+      text-align: right;
+    }
+    b {
+      color: var(--lp-text);
+      white-space: nowrap;
+    }
+  }
+  .be-prediction-split {
+    display: flex;
+    height: 7px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--lp-line);
+    span {
+      flex: 0 1 0;
+      background: var(--lp-pink);
+    }
+    span + span {
+      background: var(--lp-blue);
     }
   }
 }

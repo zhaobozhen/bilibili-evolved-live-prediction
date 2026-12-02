@@ -123,8 +123,7 @@
                 <span v-if="card.mine === side">我的选择</span>
                 <span v-if="card.correct === side">正确答案</span>
                 <small
-                  >{{ side === 1 ? card.countA : card.countB }} 人 · 占比 {{ share(card, side)
-                  }}<span
+                  >{{ side === 1 ? card.countA : card.countB }} 人<span
                     v-if="
                       (card.status === 1 && seconds[card.id] > 0 && card.mine === 0) ||
                       ((card.status === 1 || card.status === 2) && card.mine === side)
@@ -134,6 +133,25 @@
                   ></small
                 >
               </button>
+              <div class="be-prediction-legend" aria-hidden="true">
+                <template v-if="card.countA || card.countB">
+                  <span
+                    >{{ card.a }} <b>{{ share(card, 1) }}</b></span
+                  >
+                  <span
+                    >{{ card.b }} <b>{{ share(card, 2) }}</b></span
+                  >
+                </template>
+                <span v-else>暂无投票</span>
+              </div>
+              <div
+                class="be-prediction-split"
+                role="img"
+                :aria-label="`投票占比：${card.a} ${card.countA} 票，${card.b} ${card.countB} 票`"
+              >
+                <span :style="{ flexGrow: card.countA }"></span>
+                <span :style="{ flexGrow: card.countB }"></span>
+              </div>
             </article>
           </template>
         </template>

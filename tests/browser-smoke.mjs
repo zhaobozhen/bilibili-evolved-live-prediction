@@ -30,6 +30,7 @@ try {
   const page = await context.newPage()
   page.setDefaultTimeout(10000)
   let mine = 0, posts = 0
+  let votes = { a: 4, b: 6 }, secondRound = false
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   await context.routeWebSocket('**/*', socket => socket.close())
@@ -50,7 +51,7 @@ try {
     const api = url.pathname.split('/').pop()
     const prophet = {
       prophet_id: 71, prophet_status: 1, question: { question: '哪一队会先到达终点？', answer_a: '红队', answer_b: '蓝队' },
-      answer_count: { a: 4, b: 6 }, smh_spend: 2, count_down_time: Math.floor(Date.now() / 1000) + 120,
+      answer_count: votes, smh_spend: 2, count_down_time: Math.floor(Date.now() / 1000) + 120,
       correct_answer: 0, publish_time: 1700000000,
     }
     if (req.method() === 'POST') posts++
@@ -58,7 +59,12 @@ try {
       case 'room_init': return reply({ uid: url.searchParams.get('id') === '654' ? 780 : 777 })
       case 'getTimestamp': return reply({ timestamp: Math.floor(Date.now() / 1000) })
       case 'get_by_user': return reply({
-        prophets: url.searchParams.get('anchor_id') === '780' ? [] : [{ prophet, my_answer: mine }],
+        prophets: url.searchParams.get('anchor_id') === '780' ? [] : [
+          { prophet, my_answer: mine },
+          ...(secondRound ? [{ prophet: { ...prophet, prophet_id: 72,
+            question: { ...prophet.question, question: '下一场谁获胜？' }, answer_count: { a: 2, b: 8 },
+          }, my_answer: 0 }] : []),
+        ],
         user_smh_num: 20 - 2 * posts,
       })
       case 'is_in_fans_group': return reply({ smh_num: 20 })
@@ -98,6 +104,54 @@ try {
   const showWidgets = () => page.getByTitle('功能', { exact: true }).first().click()
   const widget = page.locator('.widget-item').filter({ hasText: '直播预言' })
   const dialog = page.locator('dialog[open]')
+  const firstCard = dialog.locator('article').filter({ hasText: '哪一队会先到达终点？' })
+  const checkSplit = async (card, a, b) => {
+    const bar = card.locator('.be-prediction-split')
+    assert.equal(await bar.count(), 1, 'Each question needs exactly one vote bar.')
+    assert.equal(await bar.getAttribute('role'), 'img')
+    const label = await bar.getAttribute('aria-label')
+    const total = a + b
+    const legend = await card.locator('.be-prediction-legend').innerText()
+    if (!total) assert.match(legend, /暂无投票/)
+    for (const [name, value] of [['红队', a], ['蓝队', b]]) {
+      const part = (label || '').split(name)[1]?.split(/红队|蓝队/)[0] || ''
+      const percent = total ? Math.round(value * 100 / total) : 0
+      assert.match(part, new RegExp(`(?:^|[^0-9])(?:${value}\\s*[人票]|${percent}\\s*[%％])`), 'Accessible vote label: ' + label)
+      if (total) assert.match(legend, new RegExp(`${name}\\s*${percent}[%％]`))
+    }
+    const { width, height, trackColor, fills } = await bar.evaluate(el => {
+      const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      const color = item => {
+        pixel.clearRect(0, 0, 1, 1)
+        pixel.fillStyle = getComputedStyle(item).backgroundColor
+        pixel.fillRect(0, 0, 1, 1)
+        return [...pixel.getImageData(0, 0, 1, 1).data]
+      }
+      return { width: el.clientWidth, height: el.clientHeight, trackColor: color(el), fills: Array.from(el.querySelectorAll(':scope > span'), span => {
+        const { width: w, height, left, right, top } = span.getBoundingClientRect()
+        return { w, height, left, right, top, color: color(span) }
+      }) }
+    })
+    assert.ok(width > 0 && height > 0 && await bar.isVisible(), 'Vote track must occupy visible space.')
+    assert.equal(fills.length, 2, 'A and B must share one track.')
+    for (const [index, n] of [a, b].entries()) {
+      const { w, height, color: [r, g, blue, alpha] } = fills[index]
+      const expected = total ? width * n / total : 0
+      assert.ok(Math.abs(w - expected) <= 1, `Split ${a}:${b}, segment ${index}: ${w}px != ${expected}px`)
+      if (n) {
+        assert.ok(height > 0 && alpha >= 180, 'Non-zero fill must be visible.')
+        assert.ok(index === 0 ? r > g + 24 && r > blue && blue > g : blue > r + 24 && blue > g, 'A must be pink and B blue.')
+      }
+    }
+    if (a && b) {
+      assert.ok(Math.abs(fills[0].right - fills[1].left) <= 1 && Math.abs(fills[0].top - fills[1].top) <= 1 &&
+        Math.abs(fills[0].height - fills[1].height) <= 1,
+        'A and B must be contiguous on the same line.')
+    } else if (!total) {
+      const rgb = trackColor.slice(0, 3)
+      assert.ok(Math.max(...rgb) - Math.min(...rgb) <= 36, 'Zero votes must leave a neutral track.')
+    }
+  }
   await showWidgets()
   await widget.click()
   await dialog.getByText('哪一队会先到达终点？', { exact: true }).waitFor()
@@ -170,7 +224,18 @@ try {
       body: 'article p', answer: '.be-prediction-option strong', secondary: '.be-prediction-option small',
       selectedTab: 'nav [aria-pressed="true"]',
     })
+    if (['light', 'site-dark'].includes(theme.name)) await checkSplit(firstCard, 4, 6)
   }
+  // Drive the normal list poll, not Vue or component internals; the independent second question stays 20:80.
+  for (const [a, b] of [[0, 0], [10, 0], [0, 10], [4, 6]]) {
+    votes = { a, b }
+    secondRound = a !== 4
+    await firstCard.locator('.be-prediction-option small').first().filter({ hasText: new RegExp(`^\\s*${a}\\s*人`) }).waitFor()
+    await firstCard.locator('.be-prediction-option small').nth(1).filter({ hasText: new RegExp(`^\\s*${b}\\s*人`) }).waitFor()
+    await checkSplit(firstCard, a, b)
+    if (secondRound) await checkSplit(dialog.locator('article').filter({ hasText: '下一场谁获胜？' }), 2, 8)
+  }
+  assert.equal(await dialog.locator('article').count(), 1)
   await dialog.getByRole('button', { name: /红队/ }).click()
   await dialog.getByText('2 硬币', { exact: true }).waitFor()
   for (const theme of themes) {
@@ -211,7 +276,7 @@ try {
   assert.equal(await widget.count(), 0)
   assert.deepEqual(errors, [])
   assert.deepEqual(failures, [], 'Theme/contrast regressions (missing or invisible text scores 0).')
-  console.log('PASS: local import, live light/dark switching, text contrast ≥4.5:1, cancel=0 POST, confirm=1 POST, history, room switch, logged out, uninstall.')
+  console.log('PASS: local import, light/dark text contrast ≥4.5:1, per-question pink/blue votes (40:60, empty, both 100% extremes, live updates), cancel=0 POST, confirm=1 POST, history, room switch, logged out, uninstall.')
 } finally {
   await browser.close()
 }
