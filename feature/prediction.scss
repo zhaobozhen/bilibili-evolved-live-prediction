@@ -1,7 +1,40 @@
 .be-live-prediction-dot {
   color: var(--theme-color, #c42d65);
 }
-.be-live-prediction {
+@mixin prediction-dark {
+  color-scheme: dark;
+  --lp-panel: #202328;
+  --lp-surface: #2a2e35;
+  --lp-text: #f0f2f5;
+  --lp-secondary: #b8c1cc;
+  --lp-line: #56606c;
+  --lp-control-line: #76818f;
+  --lp-accent: #ff99bd;
+  --lp-tint: #422a36;
+  --lp-on-accent: #341021;
+}
+dialog.be-live-prediction {
+  color-scheme: light;
+  --lp-panel: #fff;
+  --lp-surface: #f5f6f8;
+  --lp-text: #20242b;
+  --lp-secondary: #505b68;
+  --lp-line: #bac2cc;
+  --lp-control-line: #808996;
+  --lp-accent: #a52456;
+  --lp-tint: #fff0f5;
+  --lp-on-accent: #fff;
+  html[lab-style='dark'] &,
+  html.bili_dark:not([lab-style]) &,
+  body.dark &,
+  body.integrated-dark & {
+    @include prediction-dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([lab-style]) & {
+      @include prediction-dark;
+    }
+  }
   position: fixed;
   inset: 0;
   box-sizing: border-box;
@@ -10,10 +43,10 @@
   max-height: 84vh;
   overflow: auto;
   padding: 20px;
-  border: 1px solid var(--be-color-card-border, #aaa);
+  border: 1px solid var(--lp-line);
   border-radius: 12px;
-  background: var(--be-color-card-bg, white);
-  color: var(--be-color-text-title, #212121);
+  background: var(--lp-panel);
+  color: var(--lp-text);
   font: 14px/1.6 system-ui, sans-serif;
   overflow-wrap: anywhere;
   text-align: left;
@@ -35,6 +68,19 @@
   p {
     margin: 0 0 8px;
   }
+  // Live room styles can set a heading color directly, independently of its background.
+  &[open] h2,
+  &[open] h3 {
+    color: var(--lp-text) !important;
+  }
+  p,
+  small {
+    color: var(--lp-secondary);
+  }
+  strong,
+  .be-prediction-wallet {
+    color: var(--lp-text);
+  }
   h2 {
     font-size: 20px;
   }
@@ -47,30 +93,39 @@
   article {
     padding-top: 12px;
     margin-top: 12px;
-    border-top: 1px solid var(--be-color-card-border, #bbb);
+    border-top: 1px solid var(--lp-line);
   }
   button {
-    color: inherit;
+    color: var(--lp-text);
     font: inherit;
     padding: 4px 10px;
-    border: 1px solid #8888;
+    border: 1px solid var(--lp-control-line);
     border-radius: 6px;
-    background: transparent;
+    background: var(--lp-panel);
     cursor: pointer;
     &:not(:disabled):hover {
-      background: #8882;
+      border-color: var(--lp-accent);
+      background: var(--lp-tint);
     }
     &:focus-visible {
-      outline: 2px solid currentColor;
-      outline-offset: 1px;
+      outline: 2px solid var(--lp-accent);
+      outline-offset: 2px;
     }
     &:disabled {
       cursor: default;
+      opacity: 1;
     }
     &[aria-pressed='true'],
     &.primary {
-      border-color: var(--theme-color, #c42d65);
-      font-weight: bold;
+      color: var(--lp-accent);
+      border-color: var(--lp-accent);
+      background: var(--lp-tint);
+      font-weight: 600;
+    }
+    &.primary,
+    &.primary:not(:disabled):hover {
+      background: var(--lp-accent);
+      color: var(--lp-on-accent);
     }
   }
   .be-prediction-option {
@@ -78,11 +133,16 @@
     width: 100%;
     text-align: left;
     margin-top: 6px;
+    background: var(--lp-surface);
     small {
       display: block;
     }
-    span {
+    > span {
       margin-left: 6px;
+      background: var(--lp-tint);
+      color: var(--lp-accent);
+      padding: 1px 5px;
+      border-radius: 4px;
     }
   }
 }

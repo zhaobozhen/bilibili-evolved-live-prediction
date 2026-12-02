@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
+import path from 'node:path'
 import { chromium } from 'playwright-core'
 
 const [hostFile, lodashFile, componentFile] = process.argv.slice(2)
@@ -100,13 +101,91 @@ try {
   await showWidgets()
   await widget.click()
   await dialog.getByText('哪一队会先到达终点？', { exact: true }).waitFor()
+  // Model the live page's global heading color without assigning a component palette in the test.
+  await page.addStyleTag({ content: 'body h3 { color: #e0e0e0 !important }' })
+  const themes = [
+    { name: 'light', site: 'light', system: 'light', dark: false },
+    { name: 'site-dark', site: 'dark', system: 'light', dark: true },
+    { name: 'site-light-over-system', site: 'light', system: 'dark', dark: false },
+    { name: 'be-dark-over-site', be: true, site: 'light', system: 'light', dark: true },
+    { name: 'integrated-dark', integrated: true, system: 'light', dark: true },
+    { name: 'system-dark', system: 'dark', dark: true },
+    { name: 'system-light', system: 'light', dark: false },
+  ]
+  const failures = []
+  const checkTheme = async (theme, stage, probes) => {
+    await page.emulateMedia({ colorScheme: theme.system, reducedMotion: 'reduce' })
+    await page.evaluate(({ site, be, integrated }) => {
+      if (site) document.documentElement.setAttribute('lab-style', site)
+      else document.documentElement.removeAttribute('lab-style')
+      document.body.classList.toggle('dark', Boolean(be || integrated))
+      document.body.classList.toggle('integrated-dark', Boolean(integrated))
+    }, theme)
+    const { surface, samples } = await dialog.evaluate((root, selectors) => {
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      const rgba = css => {
+        ctx.clearRect(0, 0, 1, 1)
+        ctx.fillStyle = css
+        ctx.fillRect(0, 0, 1, 1)
+        return Array.from(ctx.getImageData(0, 0, 1, 1).data, n => n / 255)
+      }
+      const over = (fg, bg) => {
+        const a = fg[3] + bg[3] * (1 - fg[3])
+        return [...fg.slice(0, 3).map((v, i) => a ? (v * fg[3] + bg[i] * bg[3] * (1 - fg[3])) / a : 0), a]
+      }
+      const luminance = color => {
+        const [r, g, b] = color.map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
+        return .2126 * r + .7152 * g + .0722 * b
+      }
+      const samples = Object.entries(selectors).map(([name, selector]) => {
+        const el = root.querySelector(selector)
+        if (!el || !el.innerText.trim() || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return [name, 0]
+        // Flatten transparent button backgrounds and ancestor opacity against the opaque dialog.
+        let ink = rgba(getComputedStyle(el).color), paper = [0, 0, 0, 0]
+        for (let layer = el; layer; layer = layer.parentElement) {
+          const style = getComputedStyle(layer)
+          const bg = rgba(style.backgroundColor)
+          ink = over(ink, bg); paper = over(paper, bg)
+          ink[3] *= Number(style.opacity); paper[3] *= Number(style.opacity)
+          if (layer === root) break
+        }
+        if (Math.min(ink[3], paper[3]) < .99) return [name, 0]
+        const [low, high] = [luminance(ink), luminance(paper)].sort((a, b) => a - b)
+        return [name, (high + .05) / (low + .05)]
+      })
+      return { surface: luminance(rgba(getComputedStyle(root).backgroundColor)), samples }
+    }, probes)
+    if (theme.dark ? surface > .24 : surface < .60) failures.push(`${theme.name}/${stage}: wrong panel brightness (${surface.toFixed(2)})`)
+    for (const [name, ratio] of samples) {
+      if (ratio < 4.5) failures.push(`${theme.name}/${stage}/${name}: ${ratio.toFixed(2)}:1 < 4.5:1`)
+    }
+    if (stage === 'card' && process.env.SCREENSHOT_DIR && ['light', 'site-dark'].includes(theme.name)) {
+      fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true })
+      await dialog.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, theme.dark ? 'dark.png' : 'light.png'), animations: 'disabled' })
+    }
+  }
+  for (const theme of themes) {
+    await checkTheme(theme, 'card', {
+      title: 'header h2', question: 'article h3', wallet: '.be-prediction-wallet',
+      body: 'article p', answer: '.be-prediction-option strong', secondary: '.be-prediction-option small',
+      selectedTab: 'nav [aria-pressed="true"]',
+    })
+  }
   await dialog.getByRole('button', { name: /红队/ }).click()
   await dialog.getByText('2 硬币', { exact: true }).waitFor()
+  for (const theme of themes) {
+    await checkTheme(theme, 'confirmation', {
+      title: 'h3', answer: 'p strong', primary: '.be-prediction-actions .primary',
+    })
+  }
   await dialog.getByRole('button', { name: '取消' }).click()
   assert.equal(posts, 0)
   await dialog.getByRole('button', { name: /蓝队/ }).click()
   await dialog.getByRole('button', { name: '确认参与' }).click()
   await dialog.getByText('我的选择', { exact: true }).waitFor()
+  for (const theme of themes.filter(t => ['light', 'site-dark'].includes(t.name))) {
+    await checkTheme(theme, 'result', { selectedAnswer: '.be-prediction-option > span' })
+  }
   assert.equal(posts, 1)
   await dialog.getByRole('button', { name: '我的历史' }).click()
   await dialog.getByText(/测试主播/).waitFor()
@@ -131,7 +210,8 @@ try {
   await page.locator('.widgets-panel').waitFor()
   assert.equal(await widget.count(), 0)
   assert.deepEqual(errors, [])
-  console.log('PASS: local import, cancel=0 POST, confirm=1 POST, history, room switch, logged out, uninstall.')
+  assert.deepEqual(failures, [], 'Theme/contrast regressions (missing or invisible text scores 0).')
+  console.log('PASS: local import, live light/dark switching, text contrast ≥4.5:1, cancel=0 POST, confirm=1 POST, history, room switch, logged out, uninstall.')
 } finally {
   await browser.close()
 }

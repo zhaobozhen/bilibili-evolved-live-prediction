@@ -21,4 +21,8 @@ node tests/browser-smoke.mjs tests/bilibili-evolved.user.js tests/lodash.min.js 
 | 正式版宿主脚本 | `4fab083874ac845fa0a488cb180a5df9314e1dcc509fa857a81dd47746e096c5` |
 | Lodash 4.17.21 | `a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9` |
 
-通过条件：由宿主「设置 → 功能库 → 本地浏览」导入组件，刷新后从「功能」点开面板；取消后 0 个模拟 POST、确认后恰好 1 个；个人历史可见，切房后旧题消失，清除模拟 Cookie 再刷新后提示登录，页面无未处理异常。终端输出 `PASS` 且退出码为 0。测试不验证真实站点的接口可用性，测试用宿主、Lodash 和 Playwright 均不随组件分发。
+通过条件：由宿主「设置 → 功能库 → 本地浏览」导入组件，刷新后从「功能」点开面板；取消后 0 个模拟 POST、确认后恰好 1 个；个人历史可见，切房后旧题消失，清除模拟 Cookie 再刷新后提示登录，卸载成功且页面无未处理异常。终端输出 `PASS` 且退出码为 0。
+
+测试在同一打开的面板上切换直播页的 `lab-style`、宿主的 `body.dark`（含 `integrated-dark`）以及浏览器系统偏好。它给页面加一条可能干扰题目的全局标题颜色规则，但不替组件填任何调色变量，检查实际浅／深背景与标题、正文、次文字、选中态、确认按钮的文字对比度（不低于 4.5:1）。
+
+如需对比截图，运行前设置环境变量 `SCREENSHOT_DIR` 指向一个测试输出目录（PowerShell 示例：`$env:SCREENSHOT_DIR='work/theme-after'`）。会从 Chrome 保存卡片态的 `light.png` 和 `dark.png`；同名文件会覆盖。两张图都来自上述模拟直播间，不是线上截图。测试不验证真实站点接口可用性，测试用宿主、Lodash 和 Playwright 均不随组件分发。
