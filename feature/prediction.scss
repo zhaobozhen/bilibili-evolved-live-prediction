@@ -3,31 +3,30 @@
 }
 @mixin prediction-dark {
   color-scheme: dark;
-  --lp-panel: #202328;
-  --lp-surface: #2a2e35;
-  --lp-text: #f0f2f5;
-  --lp-secondary: #b8c1cc;
-  --lp-line: #56606c;
-  --lp-control-line: #76818f;
-  --lp-accent: #ff99bd;
-  --lp-tint: #422a36;
-  --lp-on-accent: #341021;
-  --lp-pink: #fc87b3;
-  --lp-blue: #73adff;
+  --lp-panel: #12111a;
+  --lp-card: #292831;
+  --lp-footer: #232227;
+  --lp-button: #35343d;
+  --lp-text: #f4f3f6;
+  --lp-secondary: #c0bdc8;
+  --lp-edge: #696672;
+  --lp-track: #45434e;
+  --lp-selected-ring: #faf9fc;
 }
 dialog.be-live-prediction {
   color-scheme: light;
-  --lp-panel: #fff;
-  --lp-surface: #f5f6f8;
-  --lp-text: #20242b;
-  --lp-secondary: #505b68;
-  --lp-line: #bac2cc;
-  --lp-control-line: #808996;
-  --lp-accent: #a52456;
-  --lp-tint: #fff0f5;
-  --lp-on-accent: #fff;
-  --lp-pink: #d84d84;
-  --lp-blue: #367bcf;
+  --lp-panel: #f4f4f7;
+  --lp-card: #fff;
+  --lp-footer: #fff;
+  --lp-button: #f1f1f5;
+  --lp-text: #23212a;
+  --lp-secondary: #565461;
+  --lp-edge: #85818e;
+  --lp-track: #e0dfe6;
+  --lp-selected-ring: #164257;
+  --lp-blue: #00ace8;
+  --lp-pink: #fc6395;
+  --lp-ink: #142027;
   html[lab-style='dark'] &,
   html.bili_dark:not([lab-style]) &,
   body.dark &,
@@ -39,144 +38,368 @@ dialog.be-live-prediction {
       @include prediction-dark;
     }
   }
+
   position: fixed;
-  inset: 0;
+  inset: auto 0 0;
   box-sizing: border-box;
-  margin: auto;
-  width: min(440px, 94vw);
-  max-height: 84vh;
-  overflow: auto;
-  padding: 20px;
-  border: 1px solid var(--lp-line);
-  border-radius: 12px;
+  width: min(480px, 100%);
+  max-width: 100%;
+  height: min(530px, 76vh);
+  max-height: calc(100% - 8px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px 12px 0 0;
   background: var(--lp-panel);
   color: var(--lp-text);
-  font: 14px/1.6 system-ui, sans-serif;
-  overflow-wrap: anywhere;
+  font: 14px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   text-align: left;
-  &::backdrop {
-    background: rgba(0, 0, 0, 0.4);
-  }
-  header,
-  nav,
-  .be-prediction-actions {
+  overflow-wrap: anywhere;
+  &[open] {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
   }
-  header {
-    justify-content: space-between;
+  &::backdrop {
+    background: rgba(8, 7, 13, 0.55);
   }
+  @media (max-height: 540px) {
+    height: calc(100% - 8px);
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  p,
   h2,
-  h3,
-  p {
-    margin: 0 0 8px;
+  h3 {
+    margin: 0;
   }
-  // Live room styles can set a heading color directly, independently of its background.
+  // Live room themes also set heading colors directly.
   &[open] h2,
   &[open] h3 {
     color: var(--lp-text) !important;
+  }
+  h2,
+  h3 {
+    font: inherit;
+    font-size: 16px;
+    font-weight: 550;
+    line-height: 1.35;
   }
   p,
   small {
     color: var(--lp-secondary);
   }
-  strong,
-  .be-prediction-wallet {
+  strong {
     color: var(--lp-text);
-  }
-  h2 {
-    font-size: 20px;
-  }
-  h3 {
-    font-size: 16px;
-  }
-  nav {
-    margin: 12px 0;
-  }
-  article {
-    padding-top: 12px;
-    margin-top: 12px;
-    border-top: 1px solid var(--lp-line);
   }
   button {
+    margin: 0;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--lp-button);
     color: var(--lp-text);
     font: inherit;
-    padding: 4px 10px;
-    border: 1px solid var(--lp-control-line);
-    border-radius: 6px;
-    background: var(--lp-panel);
     cursor: pointer;
-    &:not(:disabled):hover {
-      border-color: var(--lp-accent);
-      background: var(--lp-tint);
+    &:disabled {
+      opacity: 1;
+      cursor: default;
     }
     &:focus-visible {
-      outline: 2px solid var(--lp-accent);
+      outline: 2px solid var(--lp-text);
       outline-offset: 2px;
     }
-    &:disabled {
-      cursor: default;
-      opacity: 1;
+  }
+  .be-prediction-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .be-prediction-header {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-height: 43px;
+    h2 {
+      font-size: 18px;
     }
-    &[aria-pressed='true'],
-    &.primary {
-      color: var(--lp-accent);
-      border-color: var(--lp-accent);
-      background: var(--lp-tint);
-      font-weight: 600;
-    }
-    &.primary,
-    &.primary:not(:disabled):hover {
-      background: var(--lp-accent);
-      color: var(--lp-on-accent);
+    button {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      background: transparent;
+      color: var(--lp-secondary);
     }
   }
-  .be-prediction-option {
-    display: block;
-    width: 100%;
-    text-align: left;
-    margin-top: 6px;
-    background: var(--lp-surface);
-    small {
-      display: block;
-    }
-    > span {
-      margin-left: 6px;
-      background: var(--lp-tint);
-      color: var(--lp-accent);
-      padding: 1px 5px;
-      border-radius: 4px;
+  .be-prediction-close {
+    left: 6px;
+    font-size: 22px;
+  }
+  .be-prediction-help {
+    right: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    &::after {
+      content: '';
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
     }
   }
-  .be-prediction-legend {
+  .be-prediction-rules {
+    flex: none;
+    margin: 0;
+    padding: 2px 17px 15px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  .be-prediction-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 2px 12px 12px;
+    > :not(:first-child) {
+      margin-top: 10px;
+    }
+  }
+  .be-prediction-card,
+  .be-prediction-guide,
+  .be-prediction-confirm {
+    padding: 15px 13px;
+    border-radius: 6px;
+    background: var(--lp-card);
+  }
+  .be-prediction-heading {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin: 10px 0 4px;
-    font-size: 13px;
-    color: var(--lp-secondary);
-    font-variant-numeric: tabular-nums;
-    span + span {
-      text-align: right;
-    }
-    b {
-      color: var(--lp-text);
-      white-space: nowrap;
+    min-height: 32px;
+    h3 {
+      min-width: 0;
     }
   }
-  .be-prediction-split {
+  .be-prediction-meta {
+    flex: none;
+    font-size: 13px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .be-prediction-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+    align-items: stretch;
+    margin: 14px 0 18px;
+    > * {
+      grid-row: 1;
+    }
+  }
+  .be-prediction-vs {
+    grid-column: 2;
+    align-self: center;
+    justify-self: center;
+    color: var(--lp-edge);
+    font: italic 900 24px/1 system-ui, sans-serif;
+    letter-spacing: -2px;
+    user-select: none;
+  }
+  .be-prediction-option {
+    --lp-side: var(--lp-blue);
+    position: relative;
+    grid-column: 1;
     display: flex;
-    height: 7px;
-    border-radius: 4px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 7px 12px;
+    border: 2px solid transparent;
+    text-align: center;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    strong {
+      color: inherit;
+      font-weight: 550;
+    }
+    small {
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    &[data-side='b'] {
+      --lp-side: var(--lp-pink);
+      grid-column: 3;
+    }
+    &:not(:disabled):hover {
+      border-color: var(--lp-side);
+    }
+    &:disabled {
+      color: var(--lp-secondary);
+    }
+    &.is-selected {
+      border-color: var(--lp-selected-ring);
+      background: var(--lp-side);
+      color: var(--lp-ink);
+      small {
+        color: inherit;
+      }
+    }
+  }
+  .be-prediction-selected {
+    position: absolute;
+    top: 2px;
+    right: 5px;
+    font: 700 11px/1 system-ui, sans-serif;
+  }
+  .be-prediction-tag {
+    font-size: 11px;
+  }
+  .be-prediction-tally {
+    position: relative;
+    isolation: isolate;
+    height: 22px;
     overflow: hidden;
-    background: var(--lp-line);
+    border-radius: 12px;
+    background: var(--lp-track);
+    color: var(--lp-ink);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    &.is-empty {
+      color: var(--lp-secondary);
+    }
+  }
+  .be-prediction-split,
+  .be-prediction-counts {
+    position: absolute;
+    inset: 0;
+    display: flex;
+  }
+  .be-prediction-split {
+    overflow: hidden;
+    background: var(--lp-track);
     span {
+      position: relative;
       flex: 0 1 0;
-      background: var(--lp-pink);
+      background: var(--lp-blue);
     }
     span + span {
+      background: var(--lp-pink);
+    }
+  }
+  // Slant only the seam, not the widths or labels; single-sided votes stay solid.
+  .has-both .be-prediction-split span + span::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -5px;
+    width: 10px;
+    background: linear-gradient(
+      62deg,
+      var(--lp-blue) 42%,
+      var(--lp-card) 43%,
+      var(--lp-card) 58%,
+      var(--lp-pink) 59%
+    );
+  }
+  .be-prediction-counts {
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 9px;
+    font-weight: 600;
+  }
+  .be-prediction-empty-votes {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+  }
+  .be-prediction-card > p,
+  .be-prediction-guide > :not(:first-child),
+  .be-prediction-confirm > :not(:first-child) {
+    margin-top: 8px;
+  }
+  .be-prediction-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    .primary {
       background: var(--lp-blue);
+      color: var(--lp-ink);
+      font-weight: 650;
+    }
+  }
+  .be-prediction-footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 55px;
+    padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--lp-footer);
+    button {
+      min-height: 36px;
+      padding: 4px;
+      background: transparent;
+      &:not(:disabled):hover {
+        text-decoration: underline;
+      }
+      &:disabled {
+        color: var(--lp-secondary);
+      }
+    }
+  }
+  .be-prediction-wallet {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--lp-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .be-prediction-coin {
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    color: var(--lp-secondary);
+    font: bold 11px/1 system-ui, sans-serif;
+  }
+  .be-prediction-coins-help::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 2px 1px 4px;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+  }
+  .be-prediction-history-toggle {
+    margin-left: auto;
+    color: var(--lp-secondary);
+  }
+  @media (max-width: 420px) {
+    .be-prediction-options {
+      grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
     }
   }
 }

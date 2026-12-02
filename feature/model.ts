@@ -395,7 +395,7 @@ export const createPredictionModel = (session: Session) => {
     } catch (e) {
       if (sent && !(e as { rejected?: boolean })?.rejected) {
         uncertain = choice.id
-        set({ notice: '提交结果未知；请查看我的预言核对，不会自动重试。' })
+        set({ notice: '提交结果未知；请到「预言历史」核对，不会自动重试。' })
       } else {
         if (sent) {
           writes.delete(lock)
